@@ -104,24 +104,24 @@ render_table_to_html.tbl_split <- function(x, ...) {
 #' @param ... Additional arguments (currently unused)
 #' @keywords internal
 #' @noRd
-export_table <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   UseMethod("export_table", x)
 }
 
 #' @method export_table default
 #' @keywords internal
 #' @exportS3Method
-export_table.default <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.default <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   stop("Unsupported table type for download")
 }
 
-export_table_rtables <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   if (format == ".txt") {
     rtables::export_as_txt(
       x = x,
       file = file,
       paginate = paginate,
-      lpp = if (paginate) as.numeric(lpp)
+      lpp = if (paginate && !is.null(lpp)) as.numeric(lpp)
     )
   } else if (format == ".csv") {
     result <- rtables::matrix_form(x)$strings
@@ -138,7 +138,7 @@ export_table_rtables <- function(x, file, format, paginate = FALSE, lpp = NULL, 
       x = x,
       file = file,
       paginate = paginate,
-      lpp = if (paginate) as.numeric(lpp)
+      lpp = if (paginate && !is.null(lpp)) as.numeric(lpp)
     )
   }
 }
@@ -156,7 +156,7 @@ export_table.TableTree <- export_table_rtables
 #' @method export_table gtsummary
 #' @keywords internal
 #' @exportS3Method
-export_table.gtsummary <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.gtsummary <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   gt_obj <- gtsummary::as_gt(x)
   export_table(gt_obj, file, format, paginate, lpp, ...)
 }
@@ -164,7 +164,7 @@ export_table.gtsummary <- function(x, file, format, paginate = FALSE, lpp = NULL
 #' @method export_table gt_tbl
 #' @keywords internal
 #' @exportS3Method
-export_table.gt_tbl <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.gt_tbl <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   if (format == ".csv") {
     utils::write.csv(export_table_raw(x), file = file, row.names = FALSE)
   } else if (format == ".pdf") {
@@ -184,7 +184,7 @@ export_table.gt_tbl <- function(x, file, format, paginate = FALSE, lpp = NULL, .
 #' @method export_table tbl_split
 #' @keywords internal
 #' @exportS3Method
-export_table.tbl_split <- function(x, file, format, paginate = FALSE, lpp = NULL, file_name = file, ...) {
+export_table.tbl_split <- function(x, file, format, paginate = TRUE, lpp = NULL, file_name = file, ...) {
   ext <- format # ".pdf" or ".txt"
   tmp_dir <- tempfile()
   dir.create(tmp_dir)
@@ -381,15 +381,15 @@ type_download_ui_table <- function(id) {
           title = "on / off",
           shinyWidgets::prettyToggle(
             ns("pagination_switch"),
-            value = FALSE,
+            value = TRUE,
             label_on = NULL,
             label_off = NULL,
             status_on = "default",
             status_off = "default",
             outline = FALSE,
             plain = TRUE,
-            icon_on = icon("fas fa-toggle-off"),
-            icon_off = icon("fas fa-toggle-on"),
+            icon_on = icon("fas fa-toggle-on"),
+            icon_off = icon("fas fa-toggle-off"),
             animation = "pulse"
           )
         ),
