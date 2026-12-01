@@ -153,7 +153,7 @@ testthat::test_that("type_download_srv_table: landscape is passed to rtables::ex
 testthat::test_that("type_download_srv_table: lines per page default is 42 for landscape pdf and 70 otherwise", {
   lpp_updates <- c()
   testthat::local_mocked_bindings(
-    updateNumericInputIcon = function(session, inputId, value, ...) lpp_updates <<- c(lpp_updates, value),
+    updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
     .package = "shinyWidgets"
   )
   shiny::testServer(
@@ -175,7 +175,7 @@ testthat::test_that("type_download_srv_table: lines per page default is 42 for l
 testthat::test_that("type_download_srv_table: lines per page typed by the user is kept", {
   lpp_updates <- c()
   testthat::local_mocked_bindings(
-    updateNumericInputIcon = function(session, inputId, value, ...) lpp_updates <<- c(lpp_updates, value),
+    updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
     .package = "shinyWidgets"
   )
   shiny::testServer(
