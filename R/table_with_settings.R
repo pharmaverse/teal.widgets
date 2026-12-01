@@ -146,15 +146,11 @@ export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, l
 
 #' Default lines per page for the download format and page orientation
 #'
-#' For PDF these are the lines that fit on a letter page with the default font and margins of
-#' `rtables::export_as_pdf()`.
+#' A landscape PDF page fits fewer lines, so it gets a lower default.
 #' @keywords internal
 #' @noRd
 default_lpp <- function(format, landscape = FALSE) {
-  if (!identical(format, ".pdf")) {
-    return(70)
-  }
-  if (landscape) 42 else 58
+  if (identical(format, ".pdf") && landscape) 42 else 70
 }
 
 #' @method export_table ElementaryTable
