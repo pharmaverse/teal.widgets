@@ -386,23 +386,7 @@ type_download_ui_table <- function(id) {
       uiOutput(ns("file_name_warning")),
       conditionalPanel(
         condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
-        tags$div(
-          class = "lock-btn",
-          title = "on / off",
-          shinyWidgets::prettyToggle(
-            ns("pagination_switch"),
-            value = TRUE,
-            label_on = NULL,
-            label_off = NULL,
-            status_on = "default",
-            status_off = "default",
-            outline = FALSE,
-            plain = TRUE,
-            icon_on = icon("fas fa-toggle-on"),
-            icon_off = icon("fas fa-toggle-off"),
-            animation = "pulse"
-          )
-        ),
+        bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
         tags$div(
           class = "paginate-ui",
           shinyWidgets::numericInputIcon(
@@ -455,7 +439,7 @@ type_download_srv_table <- function(id, table_reactive) {
 
       output$landscape_ui <- renderUI({
         if (inherits(table_reactive(), c("ElementaryTable", "TableTree"))) {
-          checkboxInput(session$ns("landscape"), label = "Landscape", value = FALSE)
+          bslib::input_switch(session$ns("landscape"), label = "Landscape", value = FALSE)
         }
       })
 
