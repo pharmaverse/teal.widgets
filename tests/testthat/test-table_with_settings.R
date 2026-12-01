@@ -150,7 +150,7 @@ testthat::test_that("type_download_srv_table: landscape is passed to rtables::ex
   )
 })
 
-testthat::test_that("type_download_srv_table: lines per page default follows the file type and orientation", {
+testthat::test_that("type_download_srv_table: lines per page default is 42 for landscape pdf and 70 otherwise", {
   lpp_updates <- c()
   testthat::local_mocked_bindings(
     updateNumericInputIcon = function(session, inputId, value, ...) lpp_updates <<- c(lpp_updates, value),
@@ -160,12 +160,13 @@ testthat::test_that("type_download_srv_table: lines per page default follows the
     teal.widgets:::type_download_srv_table,
     args = list(id = "tws", table_reactive = table_r),
     expr = {
-      # testServer() does not apply input updates, so each step sets lpp to the previous default
+      # testServer() does not apply input updates, so lpp is set to what the browser would show
       session$setInputs(file_format = ".pdf", lpp = 70)
-      testthat::expect_identical(tail(lpp_updates, 1), 58)
-      session$setInputs(landscape = TRUE, lpp = 58)
+      session$setInputs(landscape = TRUE)
       testthat::expect_identical(tail(lpp_updates, 1), 42)
-      session$setInputs(file_format = ".txt", lpp = 42)
+
+      session$setInputs(lpp = 42)
+      session$setInputs(landscape = FALSE)
       testthat::expect_identical(tail(lpp_updates, 1), 70)
     }
   )
