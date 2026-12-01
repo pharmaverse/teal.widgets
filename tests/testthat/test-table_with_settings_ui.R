@@ -194,6 +194,27 @@ testthat::test_that(
 )
 
 testthat::test_that(
+  "e2e: teal.widgets::table_with_settings: pagination is on by default and landscape is only shown for .pdf",
+  {
+    skip_if_too_deep(5)
+    testthat::skip_if_not_installed("shinytest2")
+    app_driver <- shinytest2::AppDriver$new(app_driver_tws(), name = "tws", variant = "app_driver_tws_ui", wait = FALSE)
+    app_driver$wait_for_idle()
+    app_driver$wait_for_js(click_download_popup)
+    app_driver$wait_for_idle()
+
+    testthat::expect_true(app_driver$get_value(input = "table_with_settings-downbutton-pagination_switch"))
+    expect_hidden("#table_with_settings-downbutton-landscape", app_driver)
+
+    app_driver$click(selector = "input[value='.pdf']")
+    app_driver$wait_for_idle()
+    expect_visible("#table_with_settings-downbutton-landscape", app_driver)
+
+    app_driver$stop()
+  }
+)
+
+testthat::test_that(
   "e2e: teal.widgets::table_with_settings: the click on expand button opens a modal with a table",
   {
     skip_if_too_deep(5)

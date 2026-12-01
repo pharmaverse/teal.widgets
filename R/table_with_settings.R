@@ -100,8 +100,8 @@ render_table_to_html.tbl_split <- function(x, ...) {
 #' @param file The file path to write to
 #' @param format The file format (".txt", ".csv", or ".pdf")
 #' @param paginate Logical indicating whether to paginate (for rtables)
-#' @param lpp Lines per page for pagination (for rtables)
-#' @param ... Additional arguments (currently unused)
+#' @param lpp Lines per page for pagination (for rtables). `NULL` lets `rtables` derive it from the page size.
+#' @param ... Additional arguments passed to methods, e.g. `landscape` (only used for rtables PDF export)
 #' @keywords internal
 #' @noRd
 export_table <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
@@ -115,7 +115,7 @@ export_table.default <- function(x, file, format, paginate = TRUE, lpp = NULL, .
   stop("Unsupported table type for download")
 }
 
-export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
+export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, landscape = FALSE, ...) {
   if (format == ".txt") {
     rtables::export_as_txt(
       x = x,
@@ -137,10 +137,24 @@ export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, .
     rtables::export_as_pdf(
       x = x,
       file = file,
+      landscape = landscape,
       paginate = paginate,
       lpp = if (paginate && !is.null(lpp)) as.numeric(lpp)
     )
   }
+}
+
+#' Default lines per page for the download format and page orientation
+#'
+#' For PDF these are the lines that fit on a letter page with the default font and margins of
+#' `rtables::export_as_pdf()`.
+#' @keywords internal
+#' @noRd
+default_lpp <- function(format, landscape = FALSE) {
+  if (!identical(format, ".pdf")) {
+    return(70)
+  }
+  if (landscape) 42 else 58
 }
 
 #' @method export_table ElementaryTable
@@ -398,11 +412,16 @@ type_download_ui_table <- function(id) {
           shinyWidgets::numericInputIcon(
             inputId = ns("lpp"),
             label = "Paginate table:",
-            value = 70,
+            value = default_lpp(".txt"),
             icon = list("lines / page")
           ),
           uiOutput(ns("lpp_warning"))
         )
+      ),
+      conditionalPanel(
+        condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
+        # Page orientation is only supported by rtables PDF export, so the server renders it for rtables only
+        uiOutput(ns("landscape_ui"))
       ),
       conditionalPanel(
         condition = paste0("input['", ns("file_name"), "'] != ''"),
@@ -438,17 +457,36 @@ type_download_srv_table <- function(id, table_reactive) {
 
       file_name_valid <- file_name_validation_srv(input, output)
 
+      output$landscape_ui <- renderUI({
+        if (inherits(table_reactive(), c("ElementaryTable", "TableTree"))) {
+          checkboxInput(session$ns("landscape"), label = "Landscape", value = FALSE)
+        }
+      })
+
+      lpp_default <- reactiveVal(default_lpp(".txt"))
+      observeEvent(list(input$file_format, input$landscape), {
+        req(input$file_format != ".csv")
+        new_default <- default_lpp(input$file_format, isTRUE(input$landscape))
+        if (isTRUE(input$lpp == lpp_default())) {
+          shinyWidgets::updateNumericInputIcon(session, "lpp", value = new_default)
+        }
+        lpp_default(new_default)
+      })
+
+      lpp_value <- reactive(if (checkmate::test_number(input$lpp)) input$lpp)
+
       output$lpp_warning <- renderUI({
         table_obj <- table_reactive()
         # Pagination warning only applies to rtables
         if (
           inherits(table_obj, c("ElementaryTable", "TableTree")) &&
             input$file_format != ".csv" &&
-            input$pagination_switch
+            input$pagination_switch &&
+            !is.null(lpp_value())
         ) {
           catch_warning <- try(rtables::paginate_table(
             tt = table_obj,
-            lpp = as.numeric(input$lpp)
+            lpp = lpp_value()
           ), silent = TRUE)
 
           if (inherits(catch_warning, "try-error")) {
@@ -474,7 +512,8 @@ type_download_srv_table <- function(id, table_reactive) {
             file = file,
             format = input$file_format,
             paginate = input$pagination_switch,
-            lpp = if (input$pagination_switch) as.numeric(input$lpp),
+            lpp = if (input$pagination_switch) lpp_value(),
+            landscape = isTRUE(input$landscape),
             file_name = input$file_name
           )
         }

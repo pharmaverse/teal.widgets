@@ -130,6 +130,64 @@ testthat::test_that("type_download_srv_table: pagination, lpp to small", {
   )
 })
 
+testthat::test_that("type_download_srv_table: landscape is passed to rtables::export_as_pdf", {
+  pdf_args <- NULL
+  testthat::local_mocked_bindings(
+    export_as_pdf = function(x, file, ...) {
+      pdf_args <<- list(...)
+      file.create(file)
+    },
+    .package = "rtables"
+  )
+  shiny::testServer(
+    teal.widgets:::type_download_srv_table,
+    args = list(id = "tws", table_reactive = table_r),
+    expr = {
+      session$setInputs(file_name = "table", file_format = ".pdf", pagination_switch = TRUE, landscape = TRUE)
+      output$data_download
+      testthat::expect_true(pdf_args$landscape)
+    }
+  )
+})
+
+testthat::test_that("type_download_srv_table: lines per page default follows the file type and orientation", {
+  lpp_updates <- c()
+  testthat::local_mocked_bindings(
+    updateNumericInputIcon = function(session, inputId, value, ...) lpp_updates <<- c(lpp_updates, value),
+    .package = "shinyWidgets"
+  )
+  shiny::testServer(
+    teal.widgets:::type_download_srv_table,
+    args = list(id = "tws", table_reactive = table_r),
+    expr = {
+      # testServer() does not apply input updates, so each step sets lpp to the previous default
+      session$setInputs(file_format = ".pdf", lpp = 70)
+      testthat::expect_identical(tail(lpp_updates, 1), 58)
+      session$setInputs(landscape = TRUE, lpp = 58)
+      testthat::expect_identical(tail(lpp_updates, 1), 42)
+      session$setInputs(file_format = ".txt", lpp = 42)
+      testthat::expect_identical(tail(lpp_updates, 1), 70)
+    }
+  )
+})
+
+testthat::test_that("type_download_srv_table: lines per page typed by the user is kept", {
+  lpp_updates <- c()
+  testthat::local_mocked_bindings(
+    updateNumericInputIcon = function(session, inputId, value, ...) lpp_updates <<- c(lpp_updates, value),
+    .package = "shinyWidgets"
+  )
+  shiny::testServer(
+    teal.widgets:::type_download_srv_table,
+    args = list(id = "tws", table_reactive = table_r),
+    expr = {
+      session$setInputs(file_format = ".txt", lpp = 30)
+      session$setInputs(file_format = ".pdf", landscape = TRUE)
+      testthat::expect_length(lpp_updates, 0)
+    }
+  )
+})
+
 testthat::test_that("type_download_srv_table: content of the table, csv", {
   shiny::testServer(
     teal.widgets:::type_download_srv_table,
