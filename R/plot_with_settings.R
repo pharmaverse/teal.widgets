@@ -302,7 +302,7 @@ plot_with_settings_ui <- function(id) {
 #'       colorBy = "Species",
 #'       title = "Iris - petal length vs petal width"
 #'     )),
-#'     height = c(778, 200, 1400)
+#'     height = c(416, 200, 1400)
 #'   )
 #'   plot_with_settings_srv(
 #'     id = "hist",
@@ -312,7 +312,7 @@ plot_with_settings_ui <- function(id) {
 #'       xAxis = list("Petal.Length"),
 #'       title = "Iris - petal length histogram"
 #'     )),
-#'     height = c(340, 150, 1200)
+#'     height = c(200, 150, 1200)
 #'   )
 #'   plot_with_settings_srv(
 #'     id = "box",
@@ -325,7 +325,7 @@ plot_with_settings_ui <- function(id) {
 #'       jitter = TRUE,
 #'       title = "Iris - petal length by species"
 #'     )),
-#'     height = c(340, 150, 1200)
+#'     height = c(200, 150, 1200)
 #'   )
 #' }
 #'
@@ -373,7 +373,7 @@ plot_with_settings_ui <- function(id) {
 #'       data = ir,
 #'       prompt = "Suggest a graph for the iris dataset"
 #'     )),
-#'     height = c(500, 200, 1400)
+#'     height = c(416, 200, 1400)
 #'   )
 #'   plot_with_settings_srv(
 #'     id = "ai2",
@@ -384,7 +384,7 @@ plot_with_settings_ui <- function(id) {
 #'         "and color by Species"
 #'       )
 #'     )),
-#'     height = c(500, 200, 1400)
+#'     height = c(416, 200, 1400)
 #'   )
 #' }
 #'
