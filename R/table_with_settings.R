@@ -116,6 +116,7 @@ export_table.default <- function(x, file, format, paginate = TRUE, lpp = NULL, .
 }
 
 export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, landscape = FALSE, ...) {
+  checkmate::assert_flag(landscape)
   if (format == ".txt") {
     rtables::export_as_txt(
       x = x,
@@ -399,6 +400,7 @@ type_download_ui_table <- function(id) {
         )
       ),
       conditionalPanel(
+        id = ns("landscape_panel"),
         condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
         # Page orientation is only supported by rtables PDF export, so the server renders it for rtables only
         uiOutput(ns("landscape_ui"))
