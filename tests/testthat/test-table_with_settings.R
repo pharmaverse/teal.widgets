@@ -8,7 +8,8 @@ table_r <- shiny::reactive({
 testthat::test_that("table_with_settings_srv: assertions", {
   args <- list(
     list(table_r = "er"),
-    list(show_hide_signal = TRUE, table_r = table_r)
+    list(show_hide_signal = TRUE, table_r = table_r),
+    list(table_r = table_r, landscape = "yes")
   )
   for (arg in args) {
     testthat::expect_error(
@@ -130,63 +131,91 @@ testthat::test_that("type_download_srv_table: pagination, lpp to small", {
   )
 })
 
-testthat::test_that("type_download_srv_table: landscape is passed to rtables::export_as_pdf", {
-  pdf_args <- NULL
-  testthat::local_mocked_bindings(
-    export_as_pdf = function(x, file, ...) {
-      pdf_args <<- list(...)
-      file.create(file)
-    },
-    .package = "rtables"
-  )
-  shiny::testServer(
-    teal.widgets:::type_download_srv_table,
-    args = list(id = "tws", table_reactive = table_r),
-    expr = {
-      session$setInputs(file_name = "table", file_format = ".pdf", pagination_switch = TRUE, landscape = TRUE)
-      output$data_download
-      testthat::expect_true(pdf_args$landscape)
-    }
-  )
-})
+testthat::describe("table_with_settings: landscape", {
+  testthat::it("is passed to rtables::export_as_pdf", {
+    pdf_args <- NULL
+    testthat::local_mocked_bindings(
+      export_as_pdf = function(x, file, ...) {
+        pdf_args <<- list(...)
+        file.create(file)
+      },
+      .package = "rtables"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        session$setInputs(file_name = "table", file_format = ".pdf", pagination_switch = TRUE, landscape = TRUE)
+        output$data_download
+        testthat::expect_true(pdf_args$landscape)
+      }
+    )
+  })
 
-testthat::test_that("type_download_srv_table: lines per page default is 42 for landscape pdf and 70 otherwise", {
-  lpp_updates <- c()
-  testthat::local_mocked_bindings(
-    updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
-    .package = "shinyWidgets"
-  )
-  shiny::testServer(
-    teal.widgets:::type_download_srv_table,
-    args = list(id = "tws", table_reactive = table_r),
-    expr = {
-      # testServer() does not apply input updates, so lpp is set to what the browser would show
-      session$setInputs(file_format = ".pdf", lpp = 70)
-      session$setInputs(landscape = TRUE)
-      testthat::expect_identical(tail(lpp_updates, 1), 42)
+  testthat::it("sets the initial switch value from the table_with_settings_srv argument", {
+    shiny::testServer(
+      teal.widgets::table_with_settings_srv,
+      args = list(id = "tws", table_r = table_r, landscape = TRUE),
+      expr = {
+        landscape_ui <- rvest::read_html(as.character(output$`downbutton-landscape_ui`$html))
+        switch_input <- rvest::html_element(landscape_ui, "input#tws-downbutton-landscape")
+        testthat::expect_identical(rvest::html_attr(switch_input, "checked"), "checked")
+        testthat::expect_true(is.na(rvest::html_attr(switch_input, "disabled")))
+      }
+    )
+  })
 
-      session$setInputs(lpp = 42)
-      session$setInputs(landscape = FALSE)
-      testthat::expect_identical(tail(lpp_updates, 1), 70)
-    }
-  )
-})
+  testthat::it("is shown disabled for non-rtables tables", {
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = shiny::reactive(gt::gt(head(mtcars))), landscape = TRUE),
+      expr = {
+        landscape_ui <- rvest::read_html(as.character(output$landscape_ui$html))
+        switch_input <- rvest::html_element(landscape_ui, "input#tws-landscape")
+        testthat::expect_false(is.na(rvest::html_attr(switch_input, "disabled")))
+        testthat::expect_true(is.na(rvest::html_attr(switch_input, "checked")))
+      }
+    )
+  })
 
-testthat::test_that("type_download_srv_table: lines per page typed by the user is kept", {
-  lpp_updates <- c()
-  testthat::local_mocked_bindings(
-    updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
-    .package = "shinyWidgets"
-  )
-  shiny::testServer(
-    teal.widgets:::type_download_srv_table,
-    args = list(id = "tws", table_reactive = table_r),
-    expr = {
-      session$setInputs(file_format = ".txt", lpp = 30)
-      session$setInputs(file_format = ".pdf", landscape = TRUE)
-      testthat::expect_length(lpp_updates, 0)
-    }
-  )
+  testthat::it("sets lines per page default to 42 for pdf and 70 otherwise", {
+    lpp_updates <- c()
+    testthat::local_mocked_bindings(
+      updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
+      .package = "shinyWidgets"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        # testServer() does not apply input updates, so lpp is set to what the browser would show
+        session$setInputs(file_format = ".pdf", lpp = 70)
+        session$setInputs(landscape = TRUE)
+        testthat::expect_identical(tail(lpp_updates, 1), 42)
+
+        session$setInputs(lpp = 42)
+        session$setInputs(landscape = FALSE)
+        testthat::expect_identical(tail(lpp_updates, 1), 70)
+      }
+    )
+  })
+
+  testthat::it("keeps lines per page typed by the user", {
+    lpp_updates <- c()
+    testthat::local_mocked_bindings(
+      updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
+      .package = "shinyWidgets"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        session$setInputs(file_format = ".txt", lpp = 30)
+        session$setInputs(file_format = ".pdf", landscape = TRUE)
+        testthat::expect_length(lpp_updates, 0)
+      }
+    )
+  })
 })
 
 testthat::test_that("type_download_srv_table: content of the table, csv", {

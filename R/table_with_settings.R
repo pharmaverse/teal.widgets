@@ -285,6 +285,9 @@ table_with_settings_ui <- function(id, ...) {
 #'  - `gt` objects (`gt_tbl`)
 #' @param show_hide_signal (`reactive logical`) optional\cr
 #'  mechanism to allow modules which call this module to show/hide the table_with_settings UI.
+#' @param landscape (`logical(1)`) optional\cr
+#'  initial value of the "Landscape" switch shown when downloading the table as PDF.
+#'  Page orientation is only supported for `rtables` objects; for other tables the switch is disabled.
 #'
 #' @rdname table_with_settings
 #'
@@ -332,9 +335,10 @@ table_with_settings_ui <- function(id, ...) {
 #'   shinyApp(ui, server)
 #' }
 #'
-table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRUE)) {
+table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRUE), landscape = FALSE) {
   checkmate::assert_class(table_r, c("reactive", "function"))
   checkmate::assert_class(show_hide_signal, c("reactive", "function"))
+  checkmate::assert_flag(landscape)
 
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -354,7 +358,8 @@ table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRU
 
     type_download_srv_table(
       id = "downbutton",
-      table_reactive = table_r
+      table_reactive = table_r,
+      landscape = landscape
     )
   })
 }
@@ -402,7 +407,7 @@ type_download_ui_table <- function(id) {
       conditionalPanel(
         id = ns("landscape_panel"),
         condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
-        # Page orientation is only supported by rtables PDF export, so the server renders it for rtables only
+        # Page orientation is only supported by rtables PDF export, so the server disables it for other tables
         uiOutput(ns("landscape_ui"))
       ),
       conditionalPanel(
@@ -413,7 +418,7 @@ type_download_ui_table <- function(id) {
   )
 }
 
-type_download_srv_table <- function(id, table_reactive) {
+type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -441,7 +446,19 @@ type_download_srv_table <- function(id, table_reactive) {
 
       output$landscape_ui <- renderUI({
         if (inherits(table_reactive(), c("ElementaryTable", "TableTree"))) {
-          bslib::input_switch(session$ns("landscape"), label = "Landscape", value = FALSE)
+          # Keep the user's choice when the table is updated
+          value <- isolate(input$landscape)
+          if (is.null(value)) value <- landscape
+          bslib::input_switch(session$ns("landscape"), label = "Landscape", value = value)
+        } else {
+          tags$div(
+            title = "Landscape is only available for rtables tables.",
+            tagAppendAttributes(
+              bslib::input_switch(session$ns("landscape"), label = "Landscape", value = FALSE),
+              disabled = NA,
+              .cssSelector = "input"
+            )
+          )
         }
       })
 
