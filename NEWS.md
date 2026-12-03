@@ -4,7 +4,7 @@
 
 * Added support for `tbl_split` object from `gtsummary` package to `table_with_settings`.
 * Pagination is now switched on by default when downloading a table from `table_with_settings` (#336).
-* Added a "Landscape" option for PDF download of `rtables` tables in `table_with_settings`. (#336).
+* Added a "Landscape" option for PDF download of `rtables` tables in `table_with_settings`, with 42 lines per page by default (#336).
 
 ### Bug fixes
 

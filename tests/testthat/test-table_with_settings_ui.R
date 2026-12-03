@@ -194,7 +194,7 @@ testthat::test_that(
 )
 
 testthat::test_that(
-  "e2e: teal.widgets::table_with_settings: pagination is on by default and landscape is only shown for .pdf",
+  "e2e: teal.widgets::table_with_settings: pagination is on by default, landscape is shown for .pdf and lowers lpp",
   {
     skip_if_too_deep(5)
     testthat::skip_if_not_installed("shinytest2")
@@ -204,11 +204,15 @@ testthat::test_that(
     app_driver$wait_for_idle()
 
     testthat::expect_true(app_driver$get_value(input = "table_with_settings-downbutton-pagination_switch"))
-    expect_hidden("#table_with_settings-downbutton-landscape", app_driver)
+    expect_hidden("#table_with_settings-downbutton-landscape_panel input", app_driver)
 
     app_driver$click(selector = "input[value='.pdf']")
     app_driver$wait_for_idle()
-    expect_visible("#table_with_settings-downbutton-landscape", app_driver)
+    expect_visible("#table_with_settings-downbutton-landscape_panel input", app_driver)
+
+    app_driver$click(selector = "#table_with_settings-downbutton-landscape")
+    app_driver$wait_for_idle()
+    testthat::expect_equal(app_driver$get_value(input = "table_with_settings-downbutton-lpp"), 42)
 
     app_driver$stop()
   }
