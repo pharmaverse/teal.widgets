@@ -15,6 +15,10 @@
   the file name contains at least one letter or number
   ([\#363](https://github.com/pharmaverse/teal.widgets/issues/363),
   [\#365](https://github.com/pharmaverse/teal.widgets/issues/365)).
+- Fixed
+  [`verbatim_popup_srv()`](https://pharmaverse.github.io/teal.widgets/reference/verbatim_popup.md)
+  so condition messages display even when `style = TRUE`
+  ([\#372](https://github.com/pharmaverse/teal.widgets/issues/372)).
 
 #### Miscellaneous
 
