@@ -73,10 +73,10 @@ testthat::test_that("table_with_settings_ui returns `shiny.tag`", {
   testthat::expect_s3_class(table_with_settings_ui("STH"), "shiny.tag")
 })
 
-testthat::test_that("table_with_settings_ui: pagination switch is on by default", {
+test_that("table_with_settings_ui: pagination switch is on by default", {
   ui <- rvest::read_html(as.character(table_with_settings_ui("tws")))
   switch_input <- rvest::html_element(ui, "input#tws-downbutton-pagination_switch")
-  testthat::expect_identical(rvest::html_attr(switch_input, "checked"), "checked")
+  expect_identical(rvest::html_attr(switch_input, "checked"), "checked")
 })
 
 testthat::test_that(
@@ -199,11 +199,11 @@ testthat::test_that(
   }
 )
 
-testthat::test_that(
+test_that(
   "e2e: teal.widgets::table_with_settings: landscape is shown for .pdf and lowers lpp",
   {
     skip_if_too_deep(5)
-    testthat::skip_if_not_installed("shinytest2")
+    skip_if_not_installed("shinytest2")
     app_driver <- shinytest2::AppDriver$new(app_driver_tws(), name = "tws", variant = "app_driver_tws_ui", wait = FALSE)
     app_driver$wait_for_idle()
     app_driver$wait_for_js(click_download_popup)
@@ -217,7 +217,7 @@ testthat::test_that(
 
     app_driver$click(selector = "#table_with_settings-downbutton-landscape")
     app_driver$wait_for_idle()
-    testthat::expect_equal(app_driver$get_value(input = "table_with_settings-downbutton-lpp"), 42)
+    expect_equal(app_driver$get_value(input = "table_with_settings-downbutton-lpp"), 42)
 
     app_driver$stop()
   }
