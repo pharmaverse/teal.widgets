@@ -101,21 +101,22 @@ render_table_to_html.tbl_split <- function(x, ...) {
 #' @param format The file format (".txt", ".csv", or ".pdf")
 #' @param paginate Logical indicating whether to paginate (for rtables)
 #' @param lpp Lines per page for pagination (for rtables)
-#' @param ... Additional arguments (currently unused)
+#' @param ... Additional arguments passed to methods, e.g. `landscape` (only used for rtables PDF export)
 #' @keywords internal
 #' @noRd
-export_table <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   UseMethod("export_table", x)
 }
 
 #' @method export_table default
 #' @keywords internal
 #' @exportS3Method
-export_table.default <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.default <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   stop("Unsupported table type for download")
 }
 
-export_table_rtables <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, landscape = FALSE, ...) {
+  checkmate::assert_flag(landscape)
   if (format == ".txt") {
     rtables::export_as_txt(
       x = x,
@@ -137,10 +138,20 @@ export_table_rtables <- function(x, file, format, paginate = FALSE, lpp = NULL, 
     rtables::export_as_pdf(
       x = x,
       file = file,
+      landscape = landscape,
       paginate = paginate,
       lpp = if (paginate) as.numeric(lpp)
     )
   }
+}
+
+#' Default lines per page for the download format and page orientation
+#'
+#' A landscape PDF page fits fewer lines, so it gets a lower default.
+#' @keywords internal
+#' @noRd
+default_lpp <- function(format = ".txt", landscape = FALSE) {
+  if (format == ".pdf" && landscape) 42 else 70
 }
 
 #' @method export_table ElementaryTable
@@ -156,7 +167,7 @@ export_table.TableTree <- export_table_rtables
 #' @method export_table gtsummary
 #' @keywords internal
 #' @exportS3Method
-export_table.gtsummary <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.gtsummary <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   gt_obj <- gtsummary::as_gt(x)
   export_table(gt_obj, file, format, paginate, lpp, ...)
 }
@@ -164,7 +175,7 @@ export_table.gtsummary <- function(x, file, format, paginate = FALSE, lpp = NULL
 #' @method export_table gt_tbl
 #' @keywords internal
 #' @exportS3Method
-export_table.gt_tbl <- function(x, file, format, paginate = FALSE, lpp = NULL, ...) {
+export_table.gt_tbl <- function(x, file, format, paginate = TRUE, lpp = NULL, ...) {
   if (format == ".csv") {
     utils::write.csv(export_table_raw(x), file = file, row.names = FALSE)
   } else if (format == ".pdf") {
@@ -184,7 +195,7 @@ export_table.gt_tbl <- function(x, file, format, paginate = FALSE, lpp = NULL, .
 #' @method export_table tbl_split
 #' @keywords internal
 #' @exportS3Method
-export_table.tbl_split <- function(x, file, format, paginate = FALSE, lpp = NULL, file_name = file, ...) {
+export_table.tbl_split <- function(x, file, format, paginate = TRUE, lpp = NULL, file_name = file, ...) {
   ext <- format # ".pdf" or ".txt"
   tmp_dir <- tempfile()
   dir.create(tmp_dir)
@@ -274,6 +285,9 @@ table_with_settings_ui <- function(id, ...) {
 #'  - `gt` objects (`gt_tbl`)
 #' @param show_hide_signal (`reactive logical`) optional\cr
 #'  mechanism to allow modules which call this module to show/hide the table_with_settings UI.
+#' @param landscape (`logical(1)`) optional\cr
+#'  initial value of the "Landscape" switch shown when downloading the table as PDF.
+#'  Page orientation is only supported for `rtables` objects; for other tables the switch is disabled.
 #'
 #' @rdname table_with_settings
 #'
@@ -321,9 +335,10 @@ table_with_settings_ui <- function(id, ...) {
 #'   shinyApp(ui, server)
 #' }
 #'
-table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRUE)) {
+table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRUE), landscape = FALSE) {
   checkmate::assert_class(table_r, c("reactive", "function"))
   checkmate::assert_class(show_hide_signal, c("reactive", "function"))
+  checkmate::assert_flag(landscape)
 
   moduleServer(id, function(input, output, session) {
     ns <- session$ns
@@ -343,7 +358,8 @@ table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRU
 
     type_download_srv_table(
       id = "downbutton",
-      table_reactive = table_r
+      table_reactive = table_r,
+      landscape = landscape
     )
   })
 }
@@ -375,33 +391,34 @@ type_download_ui_table <- function(id) {
       ),
       uiOutput(ns("file_name_warning")),
       conditionalPanel(
-        condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
-        tags$div(
-          class = "lock-btn",
-          title = "on / off",
-          shinyWidgets::prettyToggle(
-            ns("pagination_switch"),
-            value = FALSE,
-            label_on = NULL,
-            label_off = NULL,
-            status_on = "default",
-            status_off = "default",
-            outline = FALSE,
-            plain = TRUE,
-            icon_on = icon("fas fa-toggle-off"),
-            icon_off = icon("fas fa-toggle-on"),
-            animation = "pulse"
+        id = ns("landscape_panel"),
+        condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
+        # Page orientation is only supported by rtables PDF export, so the server shows it for rtables only
+        shinyjs::hidden(
+          tags$div(
+            id = ns("landscape_container"),
+            bslib::input_switch(ns("landscape"), label = "Landscape", value = FALSE)
           )
-        ),
-        tags$div(
-          class = "paginate-ui",
-          shinyWidgets::numericInputIcon(
-            inputId = ns("lpp"),
-            label = "Paginate table:",
-            value = 70,
-            icon = list("lines / page")
-          ),
-          uiOutput(ns("lpp_warning"))
+        )
+      ),
+      conditionalPanel(
+        condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
+        # Pagination is only supported by rtables export, so the server shows it for rtables only
+        shinyjs::hidden(
+          tags$div(
+            id = ns("pagination_container"),
+            bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
+            tags$div(
+              class = "paginate-ui",
+              shinyWidgets::numericInputIcon(
+                inputId = ns("lpp"),
+                label = "Paginate table:",
+                value = default_lpp(),
+                icon = list("lines / page")
+              ),
+              uiOutput(ns("lpp_warning"))
+            )
+          )
         )
       ),
       conditionalPanel(
@@ -412,7 +429,7 @@ type_download_ui_table <- function(id) {
   )
 }
 
-type_download_srv_table <- function(id, table_reactive) {
+type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
   moduleServer(
     id,
     function(input, output, session) {
@@ -437,6 +454,21 @@ type_download_srv_table <- function(id, table_reactive) {
       })
 
       file_name_valid <- file_name_validation_srv(input, output)
+
+      if (landscape) {
+        bslib::update_switch("landscape", value = TRUE)
+      }
+
+      # Landscape and pagination are only supported by rtables export
+      observeEvent(table_reactive(), {
+        is_rtables <- inherits(table_reactive(), c("ElementaryTable", "TableTree"))
+        shinyjs::toggle("landscape_container", condition = is_rtables)
+        shinyjs::toggle("pagination_container", condition = is_rtables)
+      })
+
+      observeEvent(list(input$file_format, input$landscape), ignoreInit = TRUE, {
+        shinyWidgets::updateNumericInputIcon(session, "lpp", value = default_lpp(input$file_format, input$landscape))
+      })
 
       output$lpp_warning <- renderUI({
         table_obj <- table_reactive()
@@ -475,6 +507,7 @@ type_download_srv_table <- function(id, table_reactive) {
             format = input$file_format,
             paginate = input$pagination_switch,
             lpp = if (input$pagination_switch) as.numeric(input$lpp),
+            landscape = input$landscape,
             file_name = input$file_name
           )
         }

@@ -8,7 +8,8 @@ table_r <- shiny::reactive({
 testthat::test_that("table_with_settings_srv: assertions", {
   args <- list(
     list(table_r = "er"),
-    list(show_hide_signal = TRUE, table_r = table_r)
+    list(show_hide_signal = TRUE, table_r = table_r),
+    list(table_r = table_r, landscape = "yes")
   )
   for (arg in args) {
     testthat::expect_error(
@@ -64,6 +65,7 @@ testthat::test_that("type_download_srv_table: downloading different output types
     args = list(id = "tws", table_reactive = table_r),
     expr = {
       for (down_type in c(".txt", ".csv", ".pdf")) {
+        session$setInputs(`landscape` = FALSE)
         session$setInputs(`pagination_switch` = FALSE)
         session$setInputs(`file_name` = "testtable")
         session$setInputs(`file_format` = down_type)
@@ -83,6 +85,7 @@ testthat::test_that("type_download_srv_table: downloading different output types
     args = list(id = "tws", table_reactive = table_r),
     expr = {
       for (down_type in c(".txt", ".csv", ".pdf")) {
+        session$setInputs(`landscape` = FALSE)
         session$setInputs(`pagination_switch` = FALSE)
         session$setInputs(`file_format` = down_type)
         testthat::expect_true(file.exists(output$data_download))
@@ -100,6 +103,7 @@ testthat::test_that("type_download_srv_table: downloading different output types
     args = list(id = "tws", table_reactive = table_r),
     expr = {
       for (down_type in c(".txt", ".csv", ".pdf")) {
+        session$setInputs(`landscape` = FALSE)
         session$setInputs(`pagination_switch` = TRUE)
         session$setInputs(`lpp` = 10)
         session$setInputs(`file_name` = "testtable")
@@ -120,6 +124,7 @@ testthat::test_that("type_download_srv_table: pagination, lpp to small", {
     args = list(id = "tws", table_reactive = table_r),
     expr = {
       for (down_type in c(".txt", ".pdf")) {
+        session$setInputs(`landscape` = FALSE)
         session$setInputs(`pagination_switch` = TRUE)
         session$setInputs(`lpp` = 1)
         session$setInputs(`file_name` = "testtable")
@@ -130,11 +135,93 @@ testthat::test_that("type_download_srv_table: pagination, lpp to small", {
   )
 })
 
+describe("table_with_settings: landscape", {
+  it("is passed to rtables::export_as_pdf", {
+    pdf_args <- NULL
+    local_mocked_bindings(
+      export_as_pdf = function(x, file, ...) {
+        pdf_args <<- list(...)
+        file.create(file)
+      },
+      .package = "rtables"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        session$setInputs(file_name = "table", file_format = ".pdf", pagination_switch = TRUE, landscape = TRUE)
+        output$data_download
+        expect_true(pdf_args$landscape)
+      }
+    )
+  })
+
+  it("sets lines per page to 42 for landscape pdf and 70 otherwise", {
+    lpp_updates <- c()
+    local_mocked_bindings(
+      updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
+      .package = "shinyWidgets"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        # The browser sends the initial values, which do not update lines per page
+        session$setInputs(file_format = ".txt", landscape = FALSE)
+        expect_length(lpp_updates, 0)
+
+        session$setInputs(file_format = ".pdf")
+        expect_identical(tail(lpp_updates, 1), 70)
+
+        session$setInputs(landscape = TRUE)
+        expect_identical(tail(lpp_updates, 1), 42)
+
+        session$setInputs(file_format = ".txt")
+        expect_identical(tail(lpp_updates, 1), 70)
+
+        session$setInputs(file_format = ".pdf")
+        expect_identical(tail(lpp_updates, 1), 42)
+
+        session$setInputs(landscape = FALSE)
+        expect_identical(tail(lpp_updates, 1), 70)
+      }
+    )
+  })
+})
+
+test_that("type_download_srv_table: landscape and pagination are shown only for rtables tables", {
+  toggles <- list()
+  local_mocked_bindings(
+    toggle = function(id, ..., condition) toggles[[id]] <<- condition,
+    .package = "shinyjs"
+  )
+  containers <- c("landscape_container", "pagination_container")
+  shiny::testServer(
+    teal.widgets:::type_download_srv_table,
+    args = list(id = "tws", table_reactive = table_r),
+    expr = {
+      session$flushReact()
+      expect_identical(unlist(toggles[containers]), c(landscape_container = TRUE, pagination_container = TRUE))
+    }
+  )
+  for (table in list(gt::gt(head(mtcars)), gtsummary::tbl_summary(mtcars[, 1:3]))) {
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = shiny::reactive(table)),
+      expr = {
+        session$flushReact()
+        expect_identical(unlist(toggles[containers]), c(landscape_container = FALSE, pagination_container = FALSE))
+      }
+    )
+  }
+})
+
 testthat::test_that("type_download_srv_table: content of the table, csv", {
   shiny::testServer(
     teal.widgets:::type_download_srv_table,
     args = list(id = "tws", table_reactive = table_r),
     expr = {
+      session$setInputs(`landscape` = FALSE)
       session$setInputs(`pagination_switch` = TRUE)
       session$setInputs(`lpp` = 10)
       session$setInputs(`file_name` = "testtable")
@@ -159,6 +246,7 @@ testthat::test_that("type_download_srv_table: content of the table, txt", {
     teal.widgets:::type_download_srv_table,
     args = list(id = "tws", table_reactive = table_r),
     expr = {
+      session$setInputs(`landscape` = FALSE)
       session$setInputs(`pagination_switch` = TRUE)
       session$setInputs(`lpp` = 10)
       session$setInputs(`file_name` = "testtable")
