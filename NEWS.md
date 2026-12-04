@@ -9,6 +9,7 @@
 ### Bug fixes
 
 * Fixed PDF download of `gt` and `gtsummary` tables in `table_with_settings`. The download button of `table_with_settings` and `plot_with_settings` is now hidden, and a warning is shown, until the file name contains at least one letter or number (#363, #365).
+* Fixed `verbatim_popup_srv()` so condition messages display even when `style = TRUE` (#372).
 
 ### Miscellaneous
 
