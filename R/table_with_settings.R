@@ -151,7 +151,7 @@ export_table_rtables <- function(x, file, format, paginate = TRUE, lpp = NULL, l
 #' @keywords internal
 #' @noRd
 default_lpp <- function(format = ".txt", landscape = FALSE) {
-  if (format == ".pdf" && landscape) 42 else 70
+  if (format == ".pdf" && isTRUE(landscape)) 42 else 70
 }
 
 #' @method export_table ElementaryTable
@@ -390,34 +390,27 @@ type_download_ui_table <- function(id) {
         value = paste0("table_", strftime(Sys.time(), format = "%Y%m%d_%H%M%S"))
       ),
       uiOutput(ns("file_name_warning")),
+      # Landscape and pagination are only supported by rtables export
       conditionalPanel(
-        id = ns("landscape_panel"),
-        condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
-        # Page orientation is only supported by rtables PDF export, so the server shows it for rtables only
-        shinyjs::hidden(
+        id = ns("rtables_options"),
+        condition = paste0("output['", ns("is_rtables"), "']"),
+        conditionalPanel(
+          id = ns("landscape_panel"),
+          condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
+          bslib::input_switch(ns("landscape"), label = "Landscape", value = FALSE)
+        ),
+        conditionalPanel(
+          condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
+          bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
           tags$div(
-            id = ns("landscape_container"),
-            bslib::input_switch(ns("landscape"), label = "Landscape", value = FALSE)
-          )
-        )
-      ),
-      conditionalPanel(
-        condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
-        # Pagination is only supported by rtables export, so the server shows it for rtables only
-        shinyjs::hidden(
-          tags$div(
-            id = ns("pagination_container"),
-            bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
-            tags$div(
-              class = "paginate-ui",
-              shinyWidgets::numericInputIcon(
-                inputId = ns("lpp"),
-                label = "Paginate table:",
-                value = default_lpp(),
-                icon = list("lines / page")
-              ),
-              uiOutput(ns("lpp_warning"))
-            )
+            class = "paginate-ui",
+            shinyWidgets::numericInputIcon(
+              inputId = ns("lpp"),
+              label = "Paginate table:",
+              value = default_lpp(),
+              icon = list("lines / page")
+            ),
+            uiOutput(ns("lpp_warning"))
           )
         )
       ),
@@ -459,21 +452,21 @@ type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
         bslib::update_switch("landscape", value = TRUE)
       }
 
-      # Landscape and pagination are only supported by rtables export
-      observeEvent(table_reactive(), {
-        is_rtables <- inherits(table_reactive(), c("ElementaryTable", "TableTree"))
-        shinyjs::toggle("landscape_container", condition = is_rtables)
-        shinyjs::toggle("pagination_container", condition = is_rtables)
-      })
+      # Drives the UI condition that shows landscape and pagination for rtables only
+      is_rtables <- reactive(inherits(table_reactive(), c("ElementaryTable", "TableTree")))
+      output$is_rtables <- is_rtables
+      outputOptions(output, "is_rtables", suspendWhenHidden = FALSE)
 
-      # Lines per page follows the default until the user types their own value, which is then kept
+      # Lines per page follows the default until the user types their own value, which is then kept.
+      lpp_set_by_app <- reactiveVal(default_lpp())
       lpp_set_by_user <- reactiveVal(FALSE)
       observeEvent(input$lpp, ignoreInit = TRUE, {
-        lpp_set_by_user(!identical(as.numeric(input$lpp), default_lpp(input$file_format, input$landscape)))
+        if (!identical(as.numeric(input$lpp), lpp_set_by_app())) lpp_set_by_user(TRUE)
       })
       observeEvent(list(input$file_format, input$landscape), ignoreInit = TRUE, {
         if (!lpp_set_by_user()) {
-          shinyWidgets::updateNumericInputIcon(session, "lpp", value = default_lpp(input$file_format, input$landscape))
+          lpp_set_by_app(default_lpp(input$file_format, input$landscape))
+          shinyWidgets::updateNumericInputIcon(session, "lpp", value = lpp_set_by_app())
         }
       })
 

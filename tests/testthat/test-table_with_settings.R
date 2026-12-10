@@ -213,28 +213,16 @@ describe("table_with_settings: landscape", {
 })
 
 test_that("type_download_srv_table: landscape and pagination are shown only for rtables tables", {
-  toggles <- list()
-  local_mocked_bindings(
-    toggle = function(id, ..., condition) toggles[[id]] <<- condition,
-    .package = "shinyjs"
-  )
-  containers <- c("landscape_container", "pagination_container")
   shiny::testServer(
     teal.widgets:::type_download_srv_table,
     args = list(id = "tws", table_reactive = table_r),
-    expr = {
-      session$flushReact()
-      expect_identical(unlist(toggles[containers]), c(landscape_container = TRUE, pagination_container = TRUE))
-    }
+    expr = expect_true(is_rtables())
   )
   for (table in list(gt::gt(head(mtcars)), gtsummary::tbl_summary(mtcars[, 1:3]))) {
     shiny::testServer(
       teal.widgets:::type_download_srv_table,
       args = list(id = "tws", table_reactive = shiny::reactive(table)),
-      expr = {
-        session$flushReact()
-        expect_identical(unlist(toggles[containers]), c(landscape_container = FALSE, pagination_container = FALSE))
-      }
+      expr = expect_false(is_rtables())
     )
   }
 })
