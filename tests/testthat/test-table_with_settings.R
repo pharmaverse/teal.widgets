@@ -212,7 +212,7 @@ describe("table_with_settings: landscape", {
   })
 })
 
-test_that("type_download_srv_table: landscape and pagination are shown only for rtables tables", {
+test_that("type_download_srv_table: landscape is shown only for rtables tables", {
   toggles <- list()
   local_mocked_bindings(
     toggle = function(id, ..., condition) toggles[[id]] <<- condition,
