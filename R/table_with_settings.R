@@ -466,8 +466,15 @@ type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
         shinyjs::toggle("pagination_container", condition = is_rtables)
       })
 
+      # Lines per page follows the default until the user types their own value, which is then kept
+      lpp_set_by_user <- reactiveVal(FALSE)
+      observeEvent(input$lpp, ignoreInit = TRUE, {
+        lpp_set_by_user(!identical(as.numeric(input$lpp), default_lpp(input$file_format, input$landscape)))
+      })
       observeEvent(list(input$file_format, input$landscape), ignoreInit = TRUE, {
-        shinyWidgets::updateNumericInputIcon(session, "lpp", value = default_lpp(input$file_format, input$landscape))
+        if (!lpp_set_by_user()) {
+          shinyWidgets::updateNumericInputIcon(session, "lpp", value = default_lpp(input$file_format, input$landscape))
+        }
       })
 
       output$lpp_warning <- renderUI({
