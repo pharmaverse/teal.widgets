@@ -187,6 +187,29 @@ describe("table_with_settings: landscape", {
       }
     )
   })
+
+  it("keeps lines per page typed by the user when the format or landscape changes", {
+    # testServer() has no browser, so the update is applied to the input as the browser would
+    local_mocked_bindings(
+      updateNumericInputIcon = function(session, inputId, value, ...) session$setInputs(lpp = value),
+      .package = "shinyWidgets"
+    )
+    shiny::testServer(
+      teal.widgets:::type_download_srv_table,
+      args = list(id = "tws", table_reactive = table_r),
+      expr = {
+        session$setInputs(file_format = ".txt", landscape = FALSE, lpp = 70)
+        session$setInputs(lpp = 30)
+
+        session$setInputs(file_format = ".pdf")
+        expect_identical(input$lpp, 30)
+        session$setInputs(landscape = TRUE)
+        expect_identical(input$lpp, 30)
+        session$setInputs(file_format = ".txt")
+        expect_identical(input$lpp, 30)
+      }
+    )
+  })
 })
 
 test_that("type_download_srv_table: landscape and pagination are shown only for rtables tables", {
