@@ -191,7 +191,7 @@ describe("table_with_settings: landscape", {
   it("keeps lines per page typed by the user when the format or landscape changes", {
     # testServer() has no browser, so the update is applied to the input as the browser would
     local_mocked_bindings(
-      updateNumericInputIcon = function(session, inputId, value, ...) session$setInputs(lpp = value),
+      updateNumericInputIcon = function(session, ..., value) session$setInputs(lpp = value),
       .package = "shinyWidgets"
     )
     shiny::testServer(
