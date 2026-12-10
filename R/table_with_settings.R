@@ -390,27 +390,28 @@ type_download_ui_table <- function(id) {
         value = paste0("table_", strftime(Sys.time(), format = "%Y%m%d_%H%M%S"))
       ),
       uiOutput(ns("file_name_warning")),
-      # Landscape and pagination are only supported by rtables export
-      conditionalPanel(
-        id = ns("rtables_options"),
-        condition = paste0("output['", ns("is_rtables"), "']"),
-        conditionalPanel(
-          id = ns("landscape_panel"),
-          condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
-          bslib::input_switch(ns("landscape"), label = "Landscape", value = FALSE)
-        ),
-        conditionalPanel(
-          condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
-          bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
-          tags$div(
-            class = "paginate-ui",
-            shinyWidgets::numericInputIcon(
-              inputId = ns("lpp"),
-              label = "Paginate table:",
-              value = default_lpp(),
-              icon = list("lines / page")
-            ),
-            uiOutput(ns("lpp_warning"))
+      # Landscape and pagination are only supported by rtables export, so the server shows them for rtables only
+      shinyjs::hidden(
+        tags$div(
+          id = ns("rtables_options"),
+          conditionalPanel(
+            id = ns("landscape_panel"),
+            condition = paste0("input['", ns("file_format"), "'] == '.pdf'"),
+            bslib::input_switch(ns("landscape"), label = "Landscape", value = FALSE)
+          ),
+          conditionalPanel(
+            condition = paste0("input['", ns("file_format"), "'] != '.csv'"),
+            bslib::input_switch(ns("pagination_switch"), label = "Paginate", value = TRUE),
+            tags$div(
+              class = "paginate-ui",
+              shinyWidgets::numericInputIcon(
+                inputId = ns("lpp"),
+                label = "Paginate table:",
+                value = default_lpp(),
+                icon = list("lines / page")
+              ),
+              uiOutput(ns("lpp_warning"))
+            )
           )
         )
       ),
@@ -452,12 +453,15 @@ type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
         bslib::update_switch("landscape", value = TRUE)
       }
 
-      # Drives the UI condition that shows landscape and pagination for rtables only
-      is_rtables <- reactive(inherits(table_reactive(), c("ElementaryTable", "TableTree")))
-      output$is_rtables <- is_rtables
-      outputOptions(output, "is_rtables", suspendWhenHidden = FALSE)
+      # Landscape and pagination are only supported by rtables export
+      observeEvent(table_reactive(), {
+        is_rtables <- inherits(table_reactive(), c("ElementaryTable", "TableTree"))
+        shinyjs::toggle("rtables_options", condition = is_rtables)
+      })
 
       # Lines per page follows the default until the user types their own value, which is then kept.
+      # The browser echoes the app's own updates back, so only a value different from the last one
+      # set by the app counts as typed by the user, even if it equals a default.
       lpp_set_by_app <- reactiveVal(default_lpp())
       lpp_set_by_user <- reactiveVal(FALSE)
       observeEvent(input$lpp, ignoreInit = TRUE, {
