@@ -157,9 +157,9 @@ describe("table_with_settings: landscape", {
   })
 
   it("sets lines per page to 42 for landscape pdf and 70 otherwise", {
-    lpp_updates <- c()
+    lpp_update <- NULL
     local_mocked_bindings(
-      updateNumericInputIcon = function(..., value) lpp_updates <<- c(lpp_updates, value),
+      updateNumericInputIcon = function(..., value) lpp_update <<- value,
       .package = "shinyWidgets"
     )
     shiny::testServer(
@@ -168,22 +168,22 @@ describe("table_with_settings: landscape", {
       expr = {
         # The browser sends the initial values, which do not update lines per page
         session$setInputs(file_format = ".txt", landscape = FALSE)
-        expect_length(lpp_updates, 0)
+        expect_null(lpp_update)
 
         session$setInputs(file_format = ".pdf")
-        expect_identical(tail(lpp_updates, 1), 70)
+        expect_identical(lpp_update, 70)
 
         session$setInputs(landscape = TRUE)
-        expect_identical(tail(lpp_updates, 1), 42)
+        expect_identical(lpp_update, 42)
 
         session$setInputs(file_format = ".txt")
-        expect_identical(tail(lpp_updates, 1), 70)
+        expect_identical(lpp_update, 70)
 
         session$setInputs(file_format = ".pdf")
-        expect_identical(tail(lpp_updates, 1), 42)
+        expect_identical(lpp_update, 42)
 
         session$setInputs(landscape = FALSE)
-        expect_identical(tail(lpp_updates, 1), 70)
+        expect_identical(lpp_update, 70)
       }
     )
   })
