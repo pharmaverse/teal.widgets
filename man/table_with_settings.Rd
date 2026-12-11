@@ -8,7 +8,12 @@
 \usage{
 table_with_settings_ui(id, ...)
 
-table_with_settings_srv(id, table_r, show_hide_signal = reactive(TRUE))
+table_with_settings_srv(
+  id,
+  table_r,
+  show_hide_signal = reactive(TRUE),
+  landscape = FALSE
+)
 }
 \arguments{
 \item{id}{An ID string that corresponds with the ID used to call the module's
@@ -27,6 +32,10 @@ reactive expression that yields a table object. Supported types:
 
 \item{show_hide_signal}{(\verb{reactive logical}) optional\cr
 mechanism to allow modules which call this module to show/hide the table_with_settings UI.}
+
+\item{landscape}{(\code{logical(1)}) optional\cr
+initial value of the "Landscape" switch shown when downloading the table as PDF.
+Page orientation is only supported for \code{rtables} objects; for other tables the switch is disabled.}
 }
 \value{
 A \code{shiny} module.
