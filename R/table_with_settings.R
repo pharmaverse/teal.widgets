@@ -459,9 +459,7 @@ type_download_srv_table <- function(id, table_reactive, landscape = FALSE) {
         shinyjs::toggle("rtables_options", condition = is_rtables)
       })
 
-      # Lines per page follows the default until the user types their own value, which is then kept.
-      # The browser echoes the app's own updates back, so only a value different from the last one
-      # set by the app counts as typed by the user, even if it equals a default.
+      # Update lines per page to the default unless the user has typed a value.
       lpp_set_by_app <- reactiveVal(default_lpp())
       lpp_set_by_user <- reactiveVal(FALSE)
       observeEvent(input$lpp, ignoreInit = TRUE, {
