@@ -272,6 +272,8 @@ table_with_settings_ui <- function(id, ...) {
 #'  - `rtables` objects (`ElementaryTable` or `TableTree`)
 #'  - `gtsummary` objects
 #'  - `gt` objects (`gt_tbl`)
+#'
+#'  If the reactive yields `NULL`, a placeholder is shown instead of a table.
 #' @param show_hide_signal (`reactive logical`) optional\cr
 #'  mechanism to allow modules which call this module to show/hide the table_with_settings UI.
 #'
@@ -337,8 +339,13 @@ table_with_settings_srv <- function(id, table_r, show_hide_signal = reactive(TRU
     })
 
     output$table_out_main <- output$table_out_modal <- renderUI({
-      .warning_gt_webshot2(table_r())
-      render_table_to_html(table_r())
+      table_obj <- table_r()
+      if (is.null(table_obj)) {
+        tags$p("No table provided.")
+      } else {
+        .warning_gt_webshot2(table_obj)
+        render_table_to_html(table_obj)
+      }
     })
 
     type_download_srv_table(
@@ -469,6 +476,7 @@ type_download_srv_table <- function(id, table_reactive) {
           file_download_format(table_reactive(), paste0(input$file_name, input$file_format))
         },
         content = function(file) {
+          shiny::validate(shiny::need(!is.null(table_reactive()), "No table provided."))
           export_table(
             x = table_reactive(),
             file = file,

@@ -498,3 +498,34 @@ testthat::test_that("plot_with_settings_srv returns the click ggplot2 functional
     }
   )
 })
+
+testthat::test_that("plot_with_settings_srv: NULL plot shows placeholder", {
+  shiny::testServer(
+    teal.widgets::plot_with_settings_srv,
+    args = list(id = "pws", plot_r = shiny::reactive(NULL)),
+    expr = {
+      testthat::expect_equal(plot_type(), "null")
+      testthat::expect_match(as.character(output$plot_out_main$html), "No plot provided", fixed = TRUE)
+    }
+  )
+})
+
+testthat::test_that("type_download_srv: NULL plot cannot be downloaded", {
+  shiny::testServer(
+    teal.widgets:::type_download_srv,
+    args = list(
+      id = "pws",
+      plot_reactive = shiny::reactive(NULL),
+      plot_type = function() "null",
+      plot_w = function() 300,
+      default_w = function() 300,
+      plot_h = function() 300,
+      default_h = function() 300
+    ),
+    expr = {
+      session$setInputs(`file_name` = "testplot")
+      session$setInputs(`file_format` = "png")
+      testthat::expect_error(output$data_download, "No plot provided", fixed = TRUE)
+    }
+  )
+})

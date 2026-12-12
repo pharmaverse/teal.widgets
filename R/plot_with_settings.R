@@ -74,6 +74,7 @@ plot_with_settings_ui <- function(id) {
 #'  `reactive` expression or a simple `function` to draw a plot.
 #'  A simple `function` is needed e.g. for base plots like `plot(1)` as the output can not be caught when downloading.
 #'  Take into account that simple functions are less efficient than reactive, as not catching the result.
+#'  If a `reactive` yields `NULL`, a placeholder is shown instead of a plot.
 #' @param height (`numeric`) optional\cr
 #'  vector with three elements c(VAL, MIN, MAX), where VAL is the starting value of the slider in
 #'  the main and expanded plot display.
@@ -308,7 +309,9 @@ plot_with_settings_srv <- function(id,
     }
 
     plot_type <- reactive({
-      if (inherits(plot_r(), "ggplot")) {
+      if (inherits(plot_r, "reactive") && is.null(plot_r())) {
+        "null"
+      } else if (inherits(plot_r(), "ggplot")) {
         "gg"
       } else if (inherits(plot_r(), "trellis")) {
         "trel"
@@ -406,6 +409,9 @@ plot_with_settings_srv <- function(id,
     )
 
     output$plot_out_main <- renderUI({
+      if (inherits(plot_r, "reactive") && is.null(plot_r())) {
+        return(tags$div(align = graph_align, tags$p("No plot provided.")))
+      }
       req(plot_r())
       tags$div(
         align = graph_align,
@@ -508,6 +514,10 @@ type_download_srv <- function(id, plot_reactive, plot_type, plot_w, default_w, p
           paste(input$file_name, input$file_format, sep = ".")
         },
         content = function(file) {
+          shiny::validate(shiny::need(
+            !(inherits(plot_reactive, "reactive") && is.null(plot_reactive())),
+            "No plot provided."
+          ))
           width <- `if`(!is.null(plot_w()), plot_w(), default_w())
           height <- `if`(!is.null(plot_h()), plot_h(), default_h())
 
