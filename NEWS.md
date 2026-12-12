@@ -3,6 +3,7 @@
 ### Enhancements
 
 * Added support for `tbl_split` object from `gtsummary` package to `table_with_settings`.
+* `table_with_settings_srv()` and `plot_with_settings_srv()` now accept a reactive returning `NULL` and show a placeholder instead of an error or a blank output (#344).
 
 ### Bug fixes
 

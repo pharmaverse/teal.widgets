@@ -339,3 +339,28 @@ testthat::test_that("type_download_srv_table: warns about non-meaningful file na
     )
   }
 })
+
+testthat::test_that("table_with_settings_srv: NULL table shows placeholder", {
+  shiny::testServer(
+    teal.widgets::table_with_settings_srv,
+    args = list(id = "tws", table_r = shiny::reactive(NULL)),
+    expr = {
+      testthat::expect_match(as.character(output$table_out_main$html), "No table provided", fixed = TRUE)
+    }
+  )
+})
+
+testthat::test_that("type_download_srv_table: NULL table cannot be downloaded", {
+  shiny::testServer(
+    teal.widgets:::type_download_srv_table,
+    args = list(id = "tws", table_reactive = shiny::reactive(NULL)),
+    expr = {
+      session$setInputs(
+        "pagination_switch" = FALSE,
+        "file_format" = ".txt",
+        "file_name" = "testtable"
+      )
+      testthat::expect_error(output$data_download, "No table provided", fixed = TRUE)
+    }
+  )
+})

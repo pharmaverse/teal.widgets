@@ -27,7 +27,8 @@ plot_with_settings_srv(
 \item{plot_r}{(\code{reactive} or \code{function})\cr
 \code{reactive} expression or a simple \code{function} to draw a plot.
 A simple \code{function} is needed e.g. for base plots like \code{plot(1)} as the output can not be caught when downloading.
-Take into account that simple functions are less efficient than reactive, as not catching the result.}
+Take into account that simple functions are less efficient than reactive, as not catching the result.
+If a \code{reactive} yields \code{NULL}, a placeholder is shown instead of a plot.}
 
 \item{height}{(\code{numeric}) optional\cr
 vector with three elements c(VAL, MIN, MAX), where VAL is the starting value of the slider in

@@ -23,7 +23,9 @@ reactive expression that yields a table object. Supported types:
 \item \code{rtables} objects (\code{ElementaryTable} or \code{TableTree})
 \item \code{gtsummary} objects
 \item \code{gt} objects (\code{gt_tbl})
-}}
+}
+
+If the reactive yields \code{NULL}, a placeholder is shown instead of a table.}
 
 \item{show_hide_signal}{(\verb{reactive logical}) optional\cr
 mechanism to allow modules which call this module to show/hide the table_with_settings UI.}
