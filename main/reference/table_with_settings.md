@@ -9,7 +9,12 @@ Supports `rtables` objects (`ElementaryTable` or `TableTree`),
 ``` r
 table_with_settings_ui(id, ...)
 
-table_with_settings_srv(id, table_r, show_hide_signal = reactive(TRUE))
+table_with_settings_srv(
+  id,
+  table_r,
+  show_hide_signal = reactive(TRUE),
+  landscape = FALSE
+)
 ```
 
 ## Arguments
@@ -40,6 +45,13 @@ table_with_settings_srv(id, table_r, show_hide_signal = reactive(TRUE))
   (`reactive logical`) optional\
   mechanism to allow modules which call this module to show/hide the
   table_with_settings UI.
+
+- landscape:
+
+  (`logical(1)`) optional\
+  initial value of the "Landscape" switch shown when downloading the
+  table as PDF. Page orientation is only supported for `rtables`
+  objects; for other tables the switch is disabled.
 
 ## Value
 
