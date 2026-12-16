@@ -223,9 +223,9 @@ if (interactive()) {
 \dontshow{if (requireNamespace("canvasXpress", quietly = TRUE)) withAutoprint(\{ # examplesIf}
 # Example rendering interactive htmlwidget (CanvasXpress) plots instead of
 # static plots. Any `htmlwidget` object returned by `plot_r` is rendered
-# through the widget's own shiny binding; it resizes with the card, the card's
-# expand control takes it full screen, and the download button saves it as a
-# self-contained HTML file.
+# through the widget's own shiny binding. For CanvasXpress charts the download
+# exports the selected file type (PNG/SVG/PDF) and the card expand button
+# toggles CanvasXpress full-screen.
 # Try: hover the top of a chart for its toolbar, click an element to select
 # it, and click empty space (or press ESC) to reset.
 library(shiny)
